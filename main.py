@@ -57,6 +57,11 @@ def handle_input(logic, new_pressed, now):
     # 게임 진행 화면
     elif logic.state == "playing":
 
+        # B 버튼으로 게임 일시정지
+        if "B" in new_pressed:
+            logic.pause_game(now)
+            return
+
         # 조이스틱으로 커서 이동
         if direction is not None:
             logic.move_cursor(direction)
@@ -64,6 +69,17 @@ def handle_input(logic, new_pressed, now):
         # A 버튼으로 공격
         if "A" in new_pressed:
             logic.hit(now)
+
+    # 일시정지 화면
+    elif logic.state == "paused":
+
+        # B 버튼으로 게임 재개
+        if "B" in new_pressed:
+            logic.resume_game(now)
+
+        # A 버튼으로 테마 선택 화면 복귀
+        elif "A" in new_pressed:
+            logic.back_to_menu()
 
     # 재도전 화면
     elif logic.state == "retry":
@@ -77,7 +93,7 @@ def handle_input(logic, new_pressed, now):
 
         # B 버튼으로 테마 선택 화면 복귀
         if "B" in new_pressed:
-            logic.state = "menu"
+            logic.back_to_menu()
 
 
 # 게임 상태별 화면 출력
@@ -89,6 +105,10 @@ def draw_screen(lcd, renderer, logic, now):
     # 게임 진행 화면
     elif logic.state == "playing":
         image = renderer.draw_game(logic, now)
+
+    # 일시정지 화면
+    elif logic.state == "paused":
+        image = renderer.draw_paused(logic)
 
     # 레벨 클리어 화면
     elif logic.state == "transition":
@@ -112,8 +132,8 @@ def draw_screen(lcd, renderer, logic, now):
 
 # 화면 변경 여부 확인
 def get_screen_state(logic, now):
-    # 게임 진행 중인 경우
-    if logic.state == "playing":
+    # 게임 진행 중이거나 일시정지 상태인 경우
+    if logic.state == "playing" or logic.state == "paused":
 
         # 남은 제한시간
         remaining_time = logic.remaining(now)

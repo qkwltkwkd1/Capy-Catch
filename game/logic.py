@@ -70,6 +70,7 @@ class GameLogic:
 
         # 연기 효과 종료 예정 시간
         self.smoke_until = 0.0
+        self.pause_started = 0.0
 
     # 현재 레벨 설정 가져오기
     def get_level_config(self):
@@ -150,6 +151,7 @@ class GameLogic:
 
         # 폭탄 연기 효과 초기화
         self.smoke_until = 0.0
+        self.pause_started = 0.0
 
         print(f"LEVEL {self.level + 1} 시작!")
         print(f"현재 점수: {self.score}")
@@ -330,6 +332,10 @@ class GameLogic:
 
     # 현재 타임스탑 상태인지 확인
     def is_time_stopped(self, now):
+        # 일시정지 시점의 시간을 사용
+        if self.state == "paused":
+            now = self.pause_started
+
         if now < self.time_stop_until:
             return True
 
@@ -363,6 +369,10 @@ class GameLogic:
 
     # 현재 연기 효과가 적용 중인지 확인
     def is_smoke_active(self, now):
+        # 일시정지 시점의 시간을 사용
+        if self.state == "paused":
+            now = self.pause_started
+
         if now < self.smoke_until:
             return True
 
@@ -453,6 +463,10 @@ class GameLogic:
 
     # 남은 시간 계산
     def remaining(self, now):
+        # 일시정지 시점의 시간을 사용
+        if self.state == "paused":
+            now = self.pause_started
+
         # 레벨 시작 후 실제로 지난 시간
         elapsed_time = now - self.level_started
 
@@ -490,6 +504,7 @@ class GameLogic:
 
         # 폭탄 연기 효과 초기화
         self.smoke_until = 0.0
+        self.pause_started = 0.0
 
         # 레벨 클리어 시간 저장
         self.clear_time = now
@@ -521,6 +536,7 @@ class GameLogic:
 
         # 폭탄 연기 효과 초기화
         self.smoke_until = 0.0
+        self.pause_started = 0.0
 
         print("제한시간 초과!")
         print(f"현재 점수: {self.score}")
@@ -576,3 +592,57 @@ class GameLogic:
         else:
             if now >= self.next_spawn_time:
                 self.spawn_mole(now)
+
+    # 게임 일시정지
+    def pause_game(self, now):
+        if self.state != "playing":
+            return
+
+        # 이미 시간이 끝났다면 실패 처리
+        if self.remaining(now) == 0:
+            self.fail_level()
+            return
+
+        # 이미 만료된 카피바라는 제거
+        if self.holes and now - self.spawn_time >= self.get_level_config()["duration"]:
+            self.remove_moles(now)
+
+        self.pause_started = now
+        self.state = "paused"
+        print("게임 일시정지!")
+
+    # 게임 재개
+    def resume_game(self, now):
+        if self.state != "paused":
+            return
+
+        # 일시정지한 시간을 게임의 경과시간에서 제외
+        paused_duration = now - self.pause_started
+        self.level_started += paused_duration
+
+        # 카피바라 등장 및 대기시간 보정
+        if self.holes:
+            self.spawn_time += paused_duration
+        else:
+            self.next_spawn_time += paused_duration
+
+        # 일시정지 직전에 활성화된 특수 효과만 보정
+        if self.time_stop_until > self.pause_started:
+            self.time_stop_until += paused_duration
+
+        if self.smoke_until > self.pause_started:
+            self.smoke_until += paused_duration
+
+        self.pause_started = 0.0
+        self.state = "playing"
+        print("게임 재개!")
+
+    # 테마 선택 화면으로 복귀
+    def back_to_menu(self):
+        self.holes.clear()
+        self.time_stop_until = 0.0
+        self.frozen_time = 0.0
+        self.smoke_until = 0.0
+        self.pause_started = 0.0
+        self.state = "menu"
+        print("메뉴 화면으로 복귀")
