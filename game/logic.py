@@ -11,7 +11,8 @@ from game.config import (
     BRONZE_SCORE,
     GOLD_SCORE,
     BRONZE_TARGET,
-    GOLD_TARGET
+    GOLD_TARGET,
+    TIME_STOP_DURATION
 )
 
 
@@ -36,7 +37,6 @@ class GameLogic:
         self.cursor = 0
 
         # 등장한 카피바라 저장
-        # 구멍 번호: 카피바라 종류
         self.holes = {}
 
         # 카피바라 등장 시간
@@ -61,6 +61,12 @@ class GameLogic:
         self.level_start_bronze = 0
         self.level_start_gold = 0
 
+        # 타임스탑 종료 예정 시간
+        self.time_stop_until = 0.0
+
+        # 타임스탑으로 연장된 전체 시간
+        self.frozen_time = 0.0
+
     # 현재 레벨 설정 가져오기
     def get_level_config(self):
         return LEVELS[self.level]
@@ -77,32 +83,25 @@ class GameLogic:
 
     # 테마 선택
     def move_theme(self, direction):
-        # 위쪽 이동
         if direction == "UP":
             if self.theme >= 2:
                 self.theme -= 2
 
-        # 아래쪽 이동
         elif direction == "DOWN":
             if self.theme < 2:
                 self.theme += 2
 
-        # 왼쪽 이동
         elif direction == "LEFT":
             if self.theme % 2 == 1:
                 self.theme -= 1
 
-        # 오른쪽 이동
         elif direction == "RIGHT":
             if self.theme % 2 == 0:
                 self.theme += 1
 
     # 새로운 게임 시작
     def start_game(self):
-        # 첫 번째 레벨부터 시작
         self.level = 0
-
-        # 전체 점수 초기화
         self.score = 0
 
         # 연속 성공 횟수 초기화
@@ -116,7 +115,6 @@ class GameLogic:
     def start_level(self):
         now = time.monotonic()
 
-        # 게임 진행 상태로 변경
         self.state = "playing"
 
         # 레벨 시작 시점의 점수 저장
@@ -140,6 +138,10 @@ class GameLogic:
 
         # 다음 카피바라 등장 예정 시간
         self.next_spawn_time = now + SPAWN_DELAY
+
+        # 타임스탑 관련 시간 초기화
+        self.time_stop_until = 0.0
+        self.frozen_time = 0.0
 
         print(f"LEVEL {self.level + 1} 시작!")
         print(f"현재 점수: {self.score}")
@@ -186,11 +188,17 @@ class GameLogic:
         normal_rate = config["normal_rate"]
         bronze_rate = config["bronze_rate"]
         gold_rate = config["gold_rate"]
+        time_rate = config["time_rate"]
 
         # 전체 확률 합계
-        total_rate = normal_rate + bronze_rate + gold_rate
+        total_rate = (
+            normal_rate
+            + bronze_rate
+            + gold_rate
+            + time_rate
+        )
 
-        # 전체 확률 범위에서 무작위 숫자 생성
+        # 무작위 숫자 생성
         number = random.randint(1, total_rate)
 
         # 일반 카피바라 등장
@@ -202,12 +210,15 @@ class GameLogic:
             return "bronze"
 
         # 골드 카피바라 등장
-        else:
+        elif number <= normal_rate + bronze_rate + gold_rate:
             return "gold"
+
+        # 산신령 카피바라 등장
+        else:
+            return "time"
 
     # 카피바라 랜덤 등장
     def spawn_mole(self, now):
-        # 현재 레벨 설정 가져오기
         config = self.get_level_config()
 
         # 현재 게임판 크기
@@ -228,7 +239,7 @@ class GameLogic:
         for i in range(total_holes):
             positions.append(i)
 
-        # 중복되지 않는 구멍을 무작위로 선택
+        # 중복되지 않는 구멍 무작위 선택
         selected_positions = random.sample(
             positions,
             count
@@ -236,10 +247,7 @@ class GameLogic:
 
         # 각 구멍에 카피바라 등장
         for position in selected_positions:
-            # 등장할 카피바라 종류 결정
             kind = self.random_kind()
-
-            # 구멍 번호와 카피바라 종류 저장
             self.holes[position] = kind
 
         # 카피바라 등장 시간 저장
@@ -270,7 +278,6 @@ class GameLogic:
 
     # 동색 카피바라 공격 성공 처리
     def catch_bronze(self):
-        # 동색 연속 성공 횟수 증가
         self.bronze_streak += 1
 
         print(
@@ -290,7 +297,6 @@ class GameLogic:
 
     # 골드 카피바라 공격 성공 처리
     def catch_gold(self):
-        # 골드 연속 성공 횟수 증가
         self.gold_streak += 1
 
         print(
@@ -308,6 +314,39 @@ class GameLogic:
 
             print(f"GOLD BONUS! +{GOLD_SCORE}")
 
+    # 현재 타임스탑 상태인지 확인
+    def is_time_stopped(self, now):
+        if now < self.time_stop_until:
+            return True
+
+        return False
+
+    # 산신령 카피바라 공격 성공 처리
+    def catch_time(self, now):
+        # 현재 시점부터 3초 뒤의 시간 계산
+        new_stop_until = now + TIME_STOP_DURATION
+
+        # 이미 타임스탑 효과가 진행 중인 경우
+        if self.is_time_stopped(now):
+
+            # 기존 종료 예정 시간보다 늘어난 시간만 계산
+            extra_time = (
+                new_stop_until - self.time_stop_until
+            )
+
+            # 추가로 연장된 시간만 더함
+            self.frozen_time += extra_time
+
+        # 타임스탑 효과가 없는 경우
+        else:
+            # 전체 제한시간을 3초 연장
+            self.frozen_time += TIME_STOP_DURATION
+
+        # 타임스탑 종료 예정 시간 저장
+        self.time_stop_until = new_stop_until
+
+        print("TIME STOP! 3초간 제한시간 정지")
+
     # 공격 판정
     def hit(self, now):
         # 게임 중이 아니면 공격하지 않음
@@ -315,7 +354,7 @@ class GameLogic:
             return
 
         # 레벨 제한시간 확인
-        if now - self.level_started >= LEVEL_TIME:
+        if self.remaining(now) == 0:
             self.fail_level()
             return
 
@@ -357,6 +396,10 @@ class GameLogic:
             elif kind == "gold":
                 self.catch_gold()
 
+            # 산신령 카피바라 공격
+            elif kind == "time":
+                self.catch_time(now)
+
             print(f"현재 점수: {self.score}")
 
             # 모든 카피바라를 잡은 경우
@@ -369,11 +412,24 @@ class GameLogic:
 
     # 남은 시간 계산
     def remaining(self, now):
-        # 레벨 시작 후 지난 시간
+        # 레벨 시작 후 실제로 지난 시간
         elapsed_time = now - self.level_started
 
-        # 남은 시간 계산
-        remaining_time = LEVEL_TIME - elapsed_time
+        # 전체 제한시간에서 경과시간을 빼고 연장시간을 더함
+        remaining_time = (
+            LEVEL_TIME
+            - elapsed_time
+            + self.frozen_time
+        )
+
+        # 현재 타임스탑 효과가 진행 중인 경우
+        if self.is_time_stopped(now):
+
+            # 아직 사용하지 않은 타임스탑 시간 계산
+            unused_time = self.time_stop_until - now
+
+            # 남은 제한시간이 증가하지 않도록 처리
+            remaining_time -= unused_time
 
         # 남은 시간이 음수가 되지 않도록 처리
         if remaining_time < 0:
@@ -386,6 +442,10 @@ class GameLogic:
     def clear_level(self, now):
         # 등장한 카피바라 제거
         self.holes.clear()
+
+        # 타임스탑 상태 초기화
+        self.time_stop_until = 0.0
+        self.frozen_time = 0.0
 
         # 레벨 클리어 시간 저장
         self.clear_time = now
@@ -415,11 +475,14 @@ class GameLogic:
 
     # 제한시간 내 목표 점수 달성 실패
     def fail_level(self):
-        # 재도전 상태로 변경
         self.state = "retry"
 
         # 등장한 카피바라 제거
         self.holes.clear()
+
+        # 타임스탑 상태 초기화
+        self.time_stop_until = 0.0
+        self.frozen_time = 0.0
 
         print("제한시간 초과!")
         print(f"현재 점수: {self.score}")
@@ -452,8 +515,8 @@ class GameLogic:
         if self.state != "playing":
             return
 
-        # 제한시간 확인
-        if now - self.level_started >= LEVEL_TIME:
+        # 타임스탑 효과가 반영된 제한시간 확인
+        if self.remaining(now) == 0:
             self.fail_level()
             return
 

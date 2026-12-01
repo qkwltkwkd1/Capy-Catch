@@ -7,6 +7,7 @@ from game.config import (
     NORMAL_IMAGE,
     BRONZE_IMAGE,
     GOLD_IMAGE,
+    TIME_IMAGE,
     BRONZE_TARGET,
     GOLD_TARGET
 )
@@ -117,7 +118,7 @@ class Renderer:
         # 4x4 게임판에서 사용할 이미지
         self.capybara_images[kind][4] = ImageOps.contain(
             image,
-            (32, 32)
+            (40, 40)
         )
 
     # 카피바라 이미지 불러오기
@@ -166,6 +167,19 @@ class Renderer:
         self.save_character_sizes(
             "gold",
             gold_image
+        )
+
+        # 산신령 카피바라 이미지 경로
+        time_path = IMAGE_DIR / TIME_IMAGE
+
+        # 산신령 카피바라 이미지 불러오기
+        with Image.open(time_path) as source:
+            time_image = source.convert("RGBA")
+
+        # 산신령 카피바라 이미지 저장
+        self.save_character_sizes(
+            "time",
+            time_image
         )
 
     # 텍스트 가운데 정렬
@@ -291,17 +305,25 @@ class Renderer:
         # 남은 시간 계산
         remaining_time = logic.remaining(now)
 
-        # 남은 시간이 5초 이하이면 빨간색 표시
-        if remaining_time <= 5:
-            time_color = "#d9534f"
+        # 타임스탑 효과가 적용된 경우
+        if logic.is_time_stopped(now):
+            time_color = "#467fae"
+            time_text = f"STOP: {remaining_time}s"
 
+        # 남은 시간이 5초 이하인 경우
+        elif remaining_time <= 5:
+            time_color = "#d9534f"
+            time_text = f"TIME: {remaining_time}s"
+
+        # 일반적인 상태
         else:
             time_color = "#644936"
+            time_text = f"TIME: {remaining_time}s"
 
         # 남은 시간 표시
         self.draw_text(
             draw,
-            f"TIME: {remaining_time}s",
+            time_text,
             182, 15,
             self.text_font,
             time_color
