@@ -115,16 +115,20 @@ def get_screen_state(logic, now):
     # 게임 진행 중인 경우
     if logic.state == "playing":
 
-        # 남은 시간 저장
+        # 남은 제한시간
         remaining_time = logic.remaining(now)
 
-        # 타임스탑 활성화 여부 확인
+        # 타임스탑 활성화 여부
         time_stopped = logic.is_time_stopped(now)
+
+        # 연기 효과 활성화 여부
+        smoke_active = logic.is_smoke_active(now)
 
     # 게임 진행 중이 아닌 경우
     else:
         remaining_time = 0
         time_stopped = False
+        smoke_active = False
 
     # 화면에 영향을 주는 현재 상태 저장
     screen_state = {
@@ -137,7 +141,8 @@ def get_screen_state(logic, now):
         "remaining_time": remaining_time,
         "bronze_streak": logic.bronze_streak,
         "gold_streak": logic.gold_streak,
-        "time_stopped": time_stopped
+        "time_stopped": time_stopped,
+        "smoke_active": smoke_active
     }
 
     return screen_state
