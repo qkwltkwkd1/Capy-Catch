@@ -615,7 +615,7 @@ class Renderer:
 
             # 현재 선택된 커서 표시
             if i == logic.cursor:
-                padding = 3
+                padding = 0
 
                 draw.rounded_rectangle(
                     (
@@ -638,7 +638,7 @@ class Renderer:
 
         self.draw_text(
             draw,
-            "JOYSTICK: MOVE  A: CATCH",
+            "A: CATCH  B: PAUSE",
             SIZE // 2, 226,
             self.theme_font,
             "#644936"
@@ -647,6 +647,86 @@ class Renderer:
         # 폭탄 연기 효과가 활성화된 경우
         if logic.is_smoke_active(now):
             self.draw_smoke(image)
+
+        return image
+
+    # 일시정지 화면 출력
+    def draw_paused(self, logic):
+        # 일시정지 시작 시점의 게임 화면 가져오기
+        image = self.draw_game(logic, logic.pause_started)
+
+        # 기존 게임 화면을 어둡게 만들기
+        overlay = Image.new("RGBA", (SIZE, SIZE), (0, 0, 0, 120))
+        image.paste(overlay, (0, 0), overlay)
+
+        draw = ImageDraw.Draw(image)
+
+        # 일시정지 화면 배경
+        draw.rounded_rectangle(
+            (20, 44, 220, 196),
+            radius=12,
+            fill="#fff7e7",
+            outline="#d4b990",
+            width=2
+        )
+
+        # 일시정지 아이콘
+        draw.rounded_rectangle(
+            (109, 56, 117, 78),
+            radius=2,
+            fill="#96765d"
+        )
+        draw.rounded_rectangle(
+            (123, 56, 131, 78),
+            radius=2,
+            fill="#96765d"
+        )
+
+        # 일시정지 제목
+        self.draw_text(
+            draw,
+            "PAUSED",
+            SIZE // 2, 96,
+            self.title_font,
+            "#644936"
+        )
+
+        # 안내 문구
+        self.draw_text(
+            draw,
+            "TAKE A LITTLE BREAK!",
+            SIZE // 2, 117,
+            self.theme_font,
+            "#96765d"
+        )
+
+        # 게임 재개 버튼
+        draw.rounded_rectangle(
+            (36, 132, 204, 155),
+            radius=6,
+            fill="#cbdba8"
+        )
+        self.draw_text(
+            draw,
+            "B: RESUME",
+            SIZE // 2, 143,
+            self.text_font,
+            "#52633a"
+        )
+
+        # 메뉴 복귀 버튼
+        draw.rounded_rectangle(
+            (36, 162, 204, 185),
+            radius=6,
+            fill="#ebd8bf"
+        )
+        self.draw_text(
+            draw,
+            "A: BACK TO MENU",
+            SIZE // 2, 173,
+            self.text_font,
+            "#644936"
+        )
 
         return image
 
