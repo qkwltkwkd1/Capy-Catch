@@ -4,7 +4,11 @@ from PIL import Image, ImageDraw, ImageFont, ImageOps
 from game.config import (
     SIZE,
     THEMES,
-    NORMAL_IMAGE
+    NORMAL_IMAGE,
+    BRONZE_IMAGE,
+    GOLD_IMAGE,
+    BRONZE_TARGET,
+    GOLD_TARGET
 )
 
 # 프로젝트 최상위 폴더 경로
@@ -28,7 +32,7 @@ class Renderer:
         # 테마 미리보기 이미지 저장
         self.previews = []
 
-        # 게임판 크기별 카피바라 이미지 저장
+        # 종류와 게임판 크기별 카피바라 이미지 저장
         self.capybara_images = {}
 
         # 글꼴 설정
@@ -41,10 +45,10 @@ class Renderer:
         # 배경 이미지 불러오기
         self.load_backgrounds()
 
-        # 일반 카피바라 이미지 불러오기
+        # 카피바라 이미지 불러오기
         self.load_character()
 
-    # 1. 글꼴 불러오기
+    # 글꼴 불러오기
     def load_font(self, size):
         try:
             return ImageFont.truetype(FONT_PATH, size)
@@ -53,7 +57,7 @@ class Renderer:
             print(f"글꼴 파일을 찾을 수 없습니다: {FONT_PATH}")
             return ImageFont.load_default(size=size)
 
-    # 2. 배경 이미지 불러오기
+    # 배경 이미지 불러오기
     def load_backgrounds(self):
         for theme in THEMES:
             filename = theme["filename"]
@@ -66,36 +70,105 @@ class Renderer:
             background = image.resize((SIZE, SIZE))
             self.backgrounds.append(background)
 
-            # 메뉴에서 사용할 작은 미리보기 이미지
+            # 메뉴에서 사용할 미리보기 이미지
             preview = image.resize((93, 40))
             self.previews.append(preview)
 
-    # 3. 카피바라 이미지 불러오기
-    def load_character(self):
-        path = IMAGE_DIR / NORMAL_IMAGE
+    # 일반 카피바라를 동색으로 변경
+    def create_bronze_image(self, image):
+        # 기존 이미지의 투명도 저장
+        alpha = image.getchannel("A")
 
-        with Image.open(path) as source:
-            image = source.convert("RGBA")
+        # 기존 이미지를 흑백 이미지로 변환
+        gray_image = image.convert("L")
+
+        # 흑백 이미지에 동색 계열 색상 적용
+        bronze_image = ImageOps.colorize(
+            gray_image,
+            black="#57301c",
+            white="#e6a36b"
+        )
+
+        # 투명도를 사용할 수 있도록 RGBA로 변환
+        bronze_image = bronze_image.convert("RGBA")
+
+        # 기존 이미지의 투명도 복구
+        bronze_image.putalpha(alpha)
+
+        return bronze_image
+
+    # 게임판 크기별 이미지 저장
+    def save_character_sizes(self, kind, image):
+        # 카피바라 종류별 딕셔너리 생성
+        self.capybara_images[kind] = {}
 
         # 2x2 게임판에서 사용할 이미지
-        self.capybara_images[2] = ImageOps.contain(
+        self.capybara_images[kind][2] = ImageOps.contain(
             image,
-            (76, 76)
+            (68, 68)
         )
 
         # 3x3 게임판에서 사용할 이미지
-        self.capybara_images[3] = ImageOps.contain(
+        self.capybara_images[kind][3] = ImageOps.contain(
             image,
-            (48, 48)
+            (44, 44)
         )
 
         # 4x4 게임판에서 사용할 이미지
-        self.capybara_images[4] = ImageOps.contain(
+        self.capybara_images[kind][4] = ImageOps.contain(
             image,
-            (36, 36)
+            (32, 32)
         )
 
-    # 4. 텍스트 가운데 정렬
+    # 카피바라 이미지 불러오기
+    def load_character(self):
+        # 일반 카피바라 이미지 경로
+        normal_path = IMAGE_DIR / NORMAL_IMAGE
+
+        # 일반 카피바라 이미지 불러오기
+        with Image.open(normal_path) as source:
+            normal_image = source.convert("RGBA")
+
+        # 일반 카피바라 이미지 저장
+        self.save_character_sizes(
+            "normal",
+            normal_image
+        )
+
+        # 동색 카피바라 이미지 경로
+        bronze_path = IMAGE_DIR / BRONZE_IMAGE
+
+        # 동색 이미지 파일이 존재하는 경우
+        if bronze_path.exists():
+            with Image.open(bronze_path) as source:
+                bronze_image = source.convert("RGBA")
+
+        # 동색 이미지 파일이 없는 경우
+        else:
+            bronze_image = self.create_bronze_image(
+                normal_image
+            )
+
+        # 동색 카피바라 이미지 저장
+        self.save_character_sizes(
+            "bronze",
+            bronze_image
+        )
+
+        # 골드 카피바라 이미지 경로
+        gold_path = IMAGE_DIR / GOLD_IMAGE
+
+        # 골드 카피바라 이미지 불러오기
+        with Image.open(gold_path) as source:
+            gold_image = source.convert("RGBA")
+
+        # 골드 카피바라 이미지 저장
+        self.save_character_sizes(
+            "gold",
+            gold_image
+        )
+
+    # 텍스트 가운데 정렬
     def draw_text(self, draw, text, x, y, font, color):
         draw.text(
             (x, y),
@@ -105,7 +178,7 @@ class Renderer:
             anchor="mm"
         )
 
-    # 5. 시작 및 테마 선택 화면
+    # 시작 및 테마 선택 화면
     def draw_menu(self, selected_theme):
         # 현재 선택된 테마를 배경으로 사용
         image = self.backgrounds[selected_theme].copy()
@@ -146,7 +219,7 @@ class Renderer:
             x = 19 + col * 105
             y = 63 + row * 67
 
-            # 선택한 테마는 주황색 테두리
+            # 선택한 테마
             if i == selected_theme:
                 border_color = "#c5823e"
                 border_width = 3
@@ -167,7 +240,7 @@ class Renderer:
                 width=border_width
             )
 
-            # 테마 미리보기 이미지
+            # 테마 미리보기 이미지 표시
             image.paste(
                 self.previews[i],
                 (x, y)
@@ -197,7 +270,7 @@ class Renderer:
     def draw_background(self, selected_theme):
         return self.backgrounds[selected_theme].copy()
 
-    # 6. 게임 화면 상단 정보 표시
+    # 상단 게임 정보 표시
     def draw_status(self, draw, logic, now):
         # 상단 정보 표시 영역
         draw.rounded_rectangle(
@@ -221,6 +294,7 @@ class Renderer:
         # 남은 시간이 5초 이하이면 빨간색 표시
         if remaining_time <= 5:
             time_color = "#d9534f"
+
         else:
             time_color = "#644936"
 
@@ -245,7 +319,34 @@ class Renderer:
             "#644936"
         )
 
-    # 7. 게임 화면 그리기
+    # 동색 및 골드 연속 성공 횟수 표시
+    def draw_streak(self, draw, logic):
+        # 연속 성공 횟수 표시 영역
+        draw.rounded_rectangle(
+            (8, 48, SIZE - 8, 63),
+            radius=5,
+            fill="#fff7e7"
+        )
+
+        # 동색 카피바라 연속 성공 횟수
+        self.draw_text(
+            draw,
+            f"BRONZE: {logic.bronze_streak}/{BRONZE_TARGET}",
+            65, 55,
+            self.theme_font,
+            "#ad673a"
+        )
+
+        # 골드 카피바라 연속 성공 횟수
+        self.draw_text(
+            draw,
+            f"GOLD: {logic.gold_streak}/{GOLD_TARGET}",
+            175, 55,
+            self.theme_font,
+            "#96701c"
+        )
+
+    # 게임 화면 그리기
     def draw_game(self, logic, now):
         # 선택된 배경 이미지 가져오기
         image = self.backgrounds[logic.theme].copy()
@@ -256,16 +357,19 @@ class Renderer:
         # 상단 게임 정보 표시
         self.draw_status(draw, logic, now)
 
+        # 연속 성공 횟수 표시
+        self.draw_streak(draw, logic)
+
         # 현재 레벨의 게임판 크기
         grid_size = logic.get_grid_size()
 
         # 게임판 시작 위치
         board_x = 10
-        board_y = 50
+        board_y = 67
 
         # 게임판 전체 크기
         board_width = SIZE - 20
-        board_height = 164
+        board_height = 148
 
         # 구멍 하나가 차지하는 공간
         cell_width = board_width // grid_size
@@ -274,36 +378,36 @@ class Renderer:
         # 전체 구멍 개수
         total_holes = grid_size * grid_size
 
-        # 게임판 크기별 구멍 및 캐릭터 설정
-        # 2x2 게임판
+        # 2x2 게임판 설정
         if grid_size == 2:
             hole_rx = 34
-            hole_ry = 13
-            hole_offset = 18
+            hole_ry = 12
+            hole_offset = 16
             character_offset = 17
             cursor_radius = 8
             cursor_width = 3
 
-        # 3x3 게임판
+        # 3x3 게임판 설정
         elif grid_size == 3:
             hole_rx = 23
             hole_ry = 8
-            hole_offset = 11
+            hole_offset = 10
             character_offset = 10
             cursor_radius = 6
             cursor_width = 3
 
-        # 4x4 게임판
+        # 4x4 게임판 설정
         else:
             hole_rx = 17
-            hole_ry = 6
-            hole_offset = 8
+            hole_ry = 5
+            hole_offset = 7
             character_offset = 8
             cursor_radius = 4
             cursor_width = 2
 
         # 모든 구멍 그리기
         for i in range(total_holes):
+
             # 현재 구멍의 행과 열
             row = i // grid_size
             col = i % grid_size
@@ -343,37 +447,43 @@ class Renderer:
                 width=2
             )
 
-            # 카피바라 표시
             # 현재 구멍에 카피바라가 있는 경우
             if i in logic.holes:
-                # 카피바라 종류 확인
+
+                # 현재 카피바라 종류 확인
                 kind = logic.holes[i]
 
-                # 일반 카피바라인 경우
-                if kind == "normal":
-                    # 게임판 크기에 맞는 이미지
-                    character = self.capybara_images[grid_size]
+                # 종류와 게임판 크기에 맞는 이미지
+                character = self.capybara_images[kind][grid_size]
 
-                    # 카피바라 이미지 크기
-                    char_width = character.width
-                    char_height = character.height
+                # 카피바라 이미지 크기
+                char_width = character.width
+                char_height = character.height
 
-                    # 카피바라 이미지 X 좌표
-                    char_x = center_x - char_width // 2
+                # 카피바라 이미지 X 좌표
+                char_x = center_x - char_width // 2
 
-                    # 카피바라 이미지 Y 좌표
-                    char_y = (
-                        hole_y - char_height + character_offset
-                    )
+                # 카피바라 이미지 Y 좌표
+                char_y = (
+                    hole_y - char_height + character_offset
+                )
 
-                    # 투명도를 유지하여 이미지 합성
-                    image.paste(
-                        character,
-                        (char_x, char_y),
-                        character
-                    )
+                # 카피바라 이미지가 칸 위로 벗어나지 않도록 처리
+                if char_y < y + 2:
+                    char_y = y + 2
 
-            # 선택 커서 표시
+                # 카피바라 이미지가 칸 아래로 벗어나지 않도록 처리
+                if char_y + char_height > y + cell_height - 2:
+                    char_y = y + cell_height - char_height - 2
+
+                # 투명도를 유지하여 이미지 합성
+                image.paste(
+                    character,
+                    (char_x, char_y),
+                    character
+                )
+
+            # 현재 선택된 커서 표시
             if i == logic.cursor:
                 padding = 3
 
@@ -406,7 +516,7 @@ class Renderer:
 
         return image
 
-    # 8. 레벨 클리어 화면
+    # 레벨 클리어 화면
     def draw_level_clear(self, logic):
         # 선택된 배경 이미지 가져오기
         image = self.backgrounds[logic.theme].copy()
@@ -460,7 +570,7 @@ class Renderer:
 
         return image
 
-    # 9. 시간 초과 및 재도전 화면
+    # 시간 초과 및 재도전 화면
     def draw_retry(self, logic):
         # 선택된 배경 이미지 가져오기
         image = self.backgrounds[logic.theme].copy()
@@ -494,9 +604,10 @@ class Renderer:
             "#644936"
         )
 
-        # 획득 점수 및 목표 점수
+        # 현재 목표 점수
         target_score = logic.get_target_score()
 
+        # 획득 점수 및 목표 점수
         self.draw_text(
             draw,
             f"SCORE: {logic.score} / {target_score}",
@@ -531,7 +642,7 @@ class Renderer:
 
         return image
 
-    # 10. 최종 게임 클리어 화면
+    # 최종 게임 클리어 화면
     def draw_finished(self, logic):
         # 선택된 배경 이미지 가져오기
         image = self.backgrounds[logic.theme].copy()
