@@ -4,7 +4,6 @@ from PIL import Image, ImageDraw, ImageFont, ImageOps
 from game.config import (
     SIZE,
     THEMES,
-    GRID_SIZE,
     NORMAL_IMAGE
 )
 
@@ -20,6 +19,7 @@ IMAGE_DIR = ROOT / "assets" / "images"
 # 글꼴 파일 경로
 FONT_PATH = "/usr/share/fonts/truetype/dejavu/DejaVuSans-Bold.ttf"
 
+
 class Renderer:
     def __init__(self):
         # 배경 이미지 저장
@@ -28,11 +28,15 @@ class Renderer:
         # 테마 미리보기 이미지 저장
         self.previews = []
 
+        # 게임판 크기별 카피바라 이미지 저장
+        self.capybara_images = {}
+
         # 글꼴 설정
         self.title_font = self.load_font(22)
         self.text_font = self.load_font(12)
         self.theme_font = self.load_font(10)
         self.score_font = self.load_font(14)
+        self.result_font = self.load_font(18)
 
         # 배경 이미지 불러오기
         self.load_backgrounds()
@@ -40,15 +44,16 @@ class Renderer:
         # 일반 카피바라 이미지 불러오기
         self.load_character()
 
-    # 글꼴 불러오기
+    # 1. 글꼴 불러오기
     def load_font(self, size):
         try:
             return ImageFont.truetype(FONT_PATH, size)
+
         except OSError:
             print(f"글꼴 파일을 찾을 수 없습니다: {FONT_PATH}")
             return ImageFont.load_default(size=size)
 
-    # 배경 이미지 불러오기 
+    # 2. 배경 이미지 불러오기
     def load_backgrounds(self):
         for theme in THEMES:
             filename = theme["filename"]
@@ -65,22 +70,47 @@ class Renderer:
             preview = image.resize((93, 40))
             self.previews.append(preview)
 
-    # 텍스트 가운데 정렬 
+    # 3. 카피바라 이미지 불러오기
+    def load_character(self):
+        path = IMAGE_DIR / NORMAL_IMAGE
+
+        with Image.open(path) as source:
+            image = source.convert("RGBA")
+
+        # 2x2 게임판에서 사용할 이미지
+        self.capybara_images[2] = ImageOps.contain(
+            image,
+            (76, 76)
+        )
+
+        # 3x3 게임판에서 사용할 이미지
+        self.capybara_images[3] = ImageOps.contain(
+            image,
+            (48, 48)
+        )
+
+        # 4x4 게임판에서 사용할 이미지
+        self.capybara_images[4] = ImageOps.contain(
+            image,
+            (36, 36)
+        )
+
+    # 4. 텍스트 가운데 정렬
     def draw_text(self, draw, text, x, y, font, color):
         draw.text(
             (x, y),
             text,
             font=font,
             fill=color,
-            anchor="mm"  # 가운데 정렬
+            anchor="mm"
         )
 
-    # 시작 및 테마 선택 화면
+    # 5. 시작 및 테마 선택 화면
     def draw_menu(self, selected_theme):
         # 현재 선택된 테마를 배경으로 사용
         image = self.backgrounds[selected_theme].copy()
 
-        # 이미지 위에 그림 그릴 객체 생성 
+        # 이미지 위에 그림을 그릴 객체 생성
         draw = ImageDraw.Draw(image)
 
         # 시작 화면 패널
@@ -92,7 +122,7 @@ class Renderer:
 
         # 게임 제목
         self.draw_text(
-            draw, 
+            draw,
             "CAPY-CATCH!",
             120, 25,
             self.title_font,
@@ -108,7 +138,7 @@ class Renderer:
             "#96765d"
         )
 
-        # 테마 4개 2x2 형태로 배치
+        # 테마 4개를 2x2 형태로 배치
         for i in range(len(THEMES)):
             row = i // 2
             col = i % 2
@@ -138,7 +168,10 @@ class Renderer:
             )
 
             # 테마 미리보기 이미지
-            image.paste(self.previews[i], (x, y))
+            image.paste(
+                self.previews[i],
+                (x, y)
+            )
 
             # 테마 이름 표시
             self.draw_text(
@@ -160,34 +193,15 @@ class Renderer:
 
         return image
 
-    # 선택한 배경 이미지 반환 
+    # 선택한 배경 이미지 반환
     def draw_background(self, selected_theme):
         return self.backgrounds[selected_theme].copy()
 
-    # 카피바라 이미지 불러오기
-    def load_character(self):
-        path = IMAGE_DIR / NORMAL_IMAGE
-
-        with Image.open(path) as source:
-            image = source.convert("RGBA")
-
-        # 이미지 비율을 유지하면서 크기 조절
-        self.capybara_image = ImageOps.contain(
-            image,
-            (76, 76)
-        )
-
-    # 기본 게임 화면 그리기
-    def draw_game(self, logic):
-        # 선택된 배경 이미지 가져오기
-        image = self.backgrounds[logic.theme].copy()
-
-        # 그림을 그릴 객체 생성
-        draw = ImageDraw.Draw(image)
-
-        # 1. 상단 점수 표시 영역
+    # 6. 게임 화면 상단 정보 표시
+    def draw_status(self, draw, logic, now):
+        # 상단 정보 표시 영역
         draw.rounded_rectangle(
-            (8, 8, SIZE - 8, 38),
+            (8, 5, SIZE - 8, 45),
             radius=8,
             fill="#fff7e7"
         )
@@ -195,42 +209,104 @@ class Renderer:
         # 현재 레벨 표시
         self.draw_text(
             draw,
-            "LEVEL 1",
-            50, 23,
+            f"LEVEL {logic.level + 1}",
+            50, 15,
             self.text_font,
             "#644936"
         )
 
-        # 현재 점수 표시
+        # 남은 시간 계산
+        remaining_time = logic.remaining(now)
+
+        # 남은 시간이 5초 이하이면 빨간색 표시
+        if remaining_time <= 5:
+            time_color = "#d9534f"
+        else:
+            time_color = "#644936"
+
+        # 남은 시간 표시
         self.draw_text(
             draw,
-            f"SCORE: {logic.score}",
-            175, 23,
+            f"TIME: {remaining_time}s",
+            182, 15,
+            self.text_font,
+            time_color
+        )
+
+        # 현재 목표 점수
+        target_score = logic.get_target_score()
+
+        # 현재 점수 및 목표 점수 표시
+        self.draw_text(
+            draw,
+            f"SCORE: {logic.score} / {target_score}",
+            SIZE // 2, 33,
             self.score_font,
             "#644936"
         )
 
-        # 2. 게임판 크기 설정
+    # 7. 게임 화면 그리기
+    def draw_game(self, logic, now):
+        # 선택된 배경 이미지 가져오기
+        image = self.backgrounds[logic.theme].copy()
+
+        # 그림을 그릴 객체 생성
+        draw = ImageDraw.Draw(image)
+
+        # 상단 게임 정보 표시
+        self.draw_status(draw, logic, now)
+
+        # 현재 레벨의 게임판 크기
+        grid_size = logic.get_grid_size()
+
         # 게임판 시작 위치
         board_x = 10
-        board_y = 45
+        board_y = 50
 
         # 게임판 전체 크기
         board_width = SIZE - 20
-        board_height = 170
+        board_height = 164
 
         # 구멍 하나가 차지하는 공간
-        cell_width = board_width // GRID_SIZE
-        cell_height = board_height // GRID_SIZE
+        cell_width = board_width // grid_size
+        cell_height = board_height // grid_size
 
-        # 구멍 개수
-        total_holes = GRID_SIZE * GRID_SIZE
+        # 전체 구멍 개수
+        total_holes = grid_size * grid_size
 
-        # 3. 구멍 그리기
+        # 게임판 크기별 구멍 및 캐릭터 설정
+        # 2x2 게임판
+        if grid_size == 2:
+            hole_rx = 34
+            hole_ry = 13
+            hole_offset = 18
+            character_offset = 17
+            cursor_radius = 8
+            cursor_width = 3
+
+        # 3x3 게임판
+        elif grid_size == 3:
+            hole_rx = 23
+            hole_ry = 8
+            hole_offset = 11
+            character_offset = 10
+            cursor_radius = 6
+            cursor_width = 3
+
+        # 4x4 게임판
+        else:
+            hole_rx = 17
+            hole_ry = 6
+            hole_offset = 8
+            character_offset = 8
+            cursor_radius = 4
+            cursor_width = 2
+
+        # 모든 구멍 그리기
         for i in range(total_holes):
             # 현재 구멍의 행과 열
-            row = i // GRID_SIZE
-            col = i % GRID_SIZE
+            row = i // grid_size
+            col = i % grid_size
 
             # 각 칸의 시작 위치
             x = board_x + col * cell_width
@@ -241,19 +317,15 @@ class Renderer:
             center_y = y + cell_height // 2
 
             # 구멍의 중심을 조금 아래로 배치
-            hole_y = center_y + 18
-
-            # 구멍 크기
-            hole_rx = 34
-            hole_ry = 13
+            hole_y = center_y + hole_offset
 
             # 구멍 바깥쪽 테두리
             draw.ellipse(
                 (
-                    center_x - hole_rx - 4,
-                    hole_y - hole_ry - 3,
-                    center_x + hole_rx + 4,
-                    hole_y + hole_ry + 3
+                    center_x - hole_rx - 3,
+                    hole_y - hole_ry - 2,
+                    center_x + hole_rx + 3,
+                    hole_y + hole_ry + 2
                 ),
                 fill="#d5bd92"
             )
@@ -271,26 +343,37 @@ class Renderer:
                 width=2
             )
 
-            # 4. 카피바라 표시
-            if i == logic.mole_position:
-                character = self.capybara_image
+            # 카피바라 표시
+            # 현재 구멍에 카피바라가 있는 경우
+            if i in logic.holes:
+                # 카피바라 종류 확인
+                kind = logic.holes[i]
 
-                # 카피바라 이미지 가로, 세로 크기
-                char_width = character.width
-                char_height = character.height
+                # 일반 카피바라인 경우
+                if kind == "normal":
+                    # 게임판 크기에 맞는 이미지
+                    character = self.capybara_images[grid_size]
 
-                # 카피바라를 구멍 중앙 위에 배치
-                char_x = center_x - char_width // 2
-                char_y = hole_y - char_height + 17
+                    # 카피바라 이미지 크기
+                    char_width = character.width
+                    char_height = character.height
 
-                # 투명도를 유지하여 이미지 합성
-                image.paste(
-                    character,
-                    (char_x, char_y),
-                    character
-                )
+                    # 카피바라 이미지 X 좌표
+                    char_x = center_x - char_width // 2
 
-            # 5. 선택 커서 표시
+                    # 카피바라 이미지 Y 좌표
+                    char_y = (
+                        hole_y - char_height + character_offset
+                    )
+
+                    # 투명도를 유지하여 이미지 합성
+                    image.paste(
+                        character,
+                        (char_x, char_y),
+                        character
+                    )
+
+            # 선택 커서 표시
             if i == logic.cursor:
                 padding = 3
 
@@ -301,12 +384,12 @@ class Renderer:
                         x + cell_width - padding,
                         y + cell_height - padding
                     ),
-                    radius=8,
+                    radius=cursor_radius,
                     outline="#fff18a",
-                    width=3
+                    width=cursor_width
                 )
 
-        # 6. 하단 조작 안내
+        # 하단 조작 안내
         draw.rounded_rectangle(
             (8, 218, SIZE - 8, 234),
             radius=5,
@@ -318,6 +401,191 @@ class Renderer:
             "JOYSTICK: MOVE  A: CATCH",
             SIZE // 2, 226,
             self.theme_font,
+            "#644936"
+        )
+
+        return image
+
+    # 8. 레벨 클리어 화면
+    def draw_level_clear(self, logic):
+        # 선택된 배경 이미지 가져오기
+        image = self.backgrounds[logic.theme].copy()
+
+        draw = ImageDraw.Draw(image)
+
+        # 결과 화면 패널
+        draw.rounded_rectangle(
+            (12, 45, 228, 195),
+            radius=15,
+            fill="#fff7e7",
+            outline="#d5bd92",
+            width=2
+        )
+
+        # 레벨 클리어 문구
+        self.draw_text(
+            draw,
+            f"LEVEL {logic.level + 1} CLEAR!",
+            120, 80,
+            self.result_font,
+            "#644936"
+        )
+
+        # 현재 점수
+        self.draw_text(
+            draw,
+            f"SCORE: {logic.score}",
+            120, 115,
+            self.score_font,
+            "#644936"
+        )
+
+        # 다음 레벨 안내
+        self.draw_text(
+            draw,
+            f"NEXT: LEVEL {logic.level + 2}",
+            120, 145,
+            self.text_font,
+            "#96765d"
+        )
+
+        # 레벨 전환 안내
+        self.draw_text(
+            draw,
+            "GET READY!",
+            120, 170,
+            self.text_font,
+            "#96765d"
+        )
+
+        return image
+
+    # 9. 시간 초과 및 재도전 화면
+    def draw_retry(self, logic):
+        # 선택된 배경 이미지 가져오기
+        image = self.backgrounds[logic.theme].copy()
+
+        draw = ImageDraw.Draw(image)
+
+        # 재도전 화면 패널
+        draw.rounded_rectangle(
+            (12, 40, 228, 200),
+            radius=15,
+            fill="#fff7e7",
+            outline="#d5bd92",
+            width=2
+        )
+
+        # 시간 초과 문구
+        self.draw_text(
+            draw,
+            "TIME'S UP!",
+            120, 67,
+            self.title_font,
+            "#c46b58"
+        )
+
+        # 현재 레벨
+        self.draw_text(
+            draw,
+            f"LEVEL {logic.level + 1}",
+            120, 94,
+            self.text_font,
+            "#644936"
+        )
+
+        # 획득 점수 및 목표 점수
+        target_score = logic.get_target_score()
+
+        self.draw_text(
+            draw,
+            f"SCORE: {logic.score} / {target_score}",
+            120, 118,
+            self.score_font,
+            "#644936"
+        )
+
+        # 재도전 시 시작할 점수
+        self.draw_text(
+            draw,
+            f"RETRY SCORE: {logic.level_start_score}",
+            120, 144,
+            self.theme_font,
+            "#96765d"
+        )
+
+        # 재도전 버튼
+        draw.rounded_rectangle(
+            (55, 161, 185, 185),
+            radius=7,
+            fill="#ffe3a4"
+        )
+
+        self.draw_text(
+            draw,
+            "A: RETRY",
+            120, 173,
+            self.text_font,
+            "#644936"
+        )
+
+        return image
+
+    # 10. 최종 게임 클리어 화면
+    def draw_finished(self, logic):
+        # 선택된 배경 이미지 가져오기
+        image = self.backgrounds[logic.theme].copy()
+
+        draw = ImageDraw.Draw(image)
+
+        # 최종 결과 화면 패널
+        draw.rounded_rectangle(
+            (12, 40, 228, 200),
+            radius=15,
+            fill="#fff7e7",
+            outline="#d5bd92",
+            width=2
+        )
+
+        # 최종 클리어 문구
+        self.draw_text(
+            draw,
+            "ALL CLEAR!",
+            120, 68,
+            self.title_font,
+            "#c5823e"
+        )
+
+        # 축하 문구
+        self.draw_text(
+            draw,
+            "CONGRATULATIONS!",
+            120, 97,
+            self.text_font,
+            "#96765d"
+        )
+
+        # 최종 점수
+        self.draw_text(
+            draw,
+            f"FINAL SCORE: {logic.score}",
+            120, 130,
+            self.score_font,
+            "#644936"
+        )
+
+        # 메뉴 복귀 버튼
+        draw.rounded_rectangle(
+            (35, 161, 205, 185),
+            radius=7,
+            fill="#ffe3a4"
+        )
+
+        self.draw_text(
+            draw,
+            "B: BACK TO MENU",
+            120, 173,
+            self.text_font,
             "#644936"
         )
 
