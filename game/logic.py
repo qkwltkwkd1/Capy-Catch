@@ -12,9 +12,10 @@ from game.config import (
     GOLD_SCORE,
     BRONZE_TARGET,
     GOLD_TARGET,
-    TIME_STOP_DURATION
+    TIME_STOP_DURATION,
+    BOMB_SCORE,
+    SMOKE_DURATION
 )
-
 
 class GameLogic:
     def __init__(self):
@@ -67,6 +68,9 @@ class GameLogic:
         # 타임스탑으로 연장된 전체 시간
         self.frozen_time = 0.0
 
+        # 연기 효과 종료 예정 시간
+        self.smoke_until = 0.0
+
     # 현재 레벨 설정 가져오기
     def get_level_config(self):
         return LEVELS[self.level]
@@ -115,6 +119,7 @@ class GameLogic:
     def start_level(self):
         now = time.monotonic()
 
+        # 게임 진행 상태로 변경
         self.state = "playing"
 
         # 레벨 시작 시점의 점수 저장
@@ -139,9 +144,12 @@ class GameLogic:
         # 다음 카피바라 등장 예정 시간
         self.next_spawn_time = now + SPAWN_DELAY
 
-        # 타임스탑 관련 시간 초기화
+        # 타임스탑 효과 초기화
         self.time_stop_until = 0.0
         self.frozen_time = 0.0
+
+        # 폭탄 연기 효과 초기화
+        self.smoke_until = 0.0
 
         print(f"LEVEL {self.level + 1} 시작!")
         print(f"현재 점수: {self.score}")
@@ -189,6 +197,7 @@ class GameLogic:
         bronze_rate = config["bronze_rate"]
         gold_rate = config["gold_rate"]
         time_rate = config["time_rate"]
+        bomb_rate = config["bomb_rate"]
 
         # 전체 확률 합계
         total_rate = (
@@ -196,6 +205,7 @@ class GameLogic:
             + bronze_rate
             + gold_rate
             + time_rate
+            + bomb_rate
         )
 
         # 무작위 숫자 생성
@@ -214,8 +224,12 @@ class GameLogic:
             return "gold"
 
         # 산신령 카피바라 등장
-        else:
+        elif number <= normal_rate + bronze_rate + gold_rate + time_rate:
             return "time"
+
+        # 폭탄 등장
+        else:
+            return "bomb"
 
     # 카피바라 랜덤 등장
     def spawn_mole(self, now):
@@ -347,6 +361,29 @@ class GameLogic:
 
         print("TIME STOP! 3초간 제한시간 정지")
 
+    # 현재 연기 효과가 적용 중인지 확인
+    def is_smoke_active(self, now):
+        if now < self.smoke_until:
+            return True
+
+        return False
+
+
+    # 폭탄 공격 처리
+    def catch_bomb(self, now):
+        # 폭탄을 잡으면 10점 차감
+        self.score += BOMB_SCORE
+
+        # 점수가 0점 미만으로 내려가지 않도록 처리
+        if self.score < 0:
+            self.score = 0
+
+        # 현재 시점부터 2초간 연기 효과 적용
+        self.smoke_until = now + SMOKE_DURATION
+
+        print(f"BOMB! {BOMB_SCORE}")
+        print("2초간 연기 효과 발생!")
+
     # 공격 판정
     def hit(self, now):
         # 게임 중이 아니면 공격하지 않음
@@ -400,6 +437,10 @@ class GameLogic:
             elif kind == "time":
                 self.catch_time(now)
 
+            # 폭탄 공격
+            elif kind == "bomb":
+                self.catch_bomb(now)
+
             print(f"현재 점수: {self.score}")
 
             # 모든 카피바라를 잡은 경우
@@ -447,6 +488,9 @@ class GameLogic:
         self.time_stop_until = 0.0
         self.frozen_time = 0.0
 
+        # 폭탄 연기 효과 초기화
+        self.smoke_until = 0.0
+
         # 레벨 클리어 시간 저장
         self.clear_time = now
 
@@ -463,18 +507,9 @@ class GameLogic:
 
             print(f"LEVEL {self.level + 1} CLEAR!")
 
-    # 다음 레벨 시작
-    def next_level(self):
-        if self.level < len(LEVELS) - 1:
-
-            # 다음 레벨로 변경
-            self.level += 1
-
-            # 변경된 레벨 시작
-            self.start_level()
-
     # 제한시간 내 목표 점수 달성 실패
     def fail_level(self):
+        # 재도전 상태로 변경
         self.state = "retry"
 
         # 등장한 카피바라 제거
@@ -484,15 +519,22 @@ class GameLogic:
         self.time_stop_until = 0.0
         self.frozen_time = 0.0
 
+        # 폭탄 연기 효과 초기화
+        self.smoke_until = 0.0
+
         print("제한시간 초과!")
         print(f"현재 점수: {self.score}")
 
+    # 다음 레벨 시작
+    def next_level(self):
+        if self.level < len(LEVELS) - 1:
+            self.level += 1
+            self.start_level()
+
     # 현재 레벨 재도전
     def retry_level(self):
-        # 레벨 시작 시점의 점수로 복구
+        # 레벨 시작 시점의 점수와 연속 성공 횟수 복구
         self.score = self.level_start_score
-
-        # 레벨 시작 시점의 연속 성공 횟수로 복구
         self.bronze_streak = self.level_start_bronze
         self.gold_streak = self.level_start_gold
 
@@ -501,41 +543,36 @@ class GameLogic:
 
     # 게임 상태 갱신
     def update(self, now):
-        # 레벨 클리어 화면인 경우
+        # 레벨 클리어 화면에서는 2초 후 다음 레벨 시작
         if self.state == "transition":
             elapsed_time = now - self.clear_time
 
-            # 2초 후 다음 레벨 시작
             if elapsed_time >= TRANSITION_TIME:
                 self.next_level()
 
             return
 
-        # 게임 중이 아니면 실행하지 않음
+        # 게임 진행 중이 아니면 갱신하지 않음
         if self.state != "playing":
             return
 
-        # 타임스탑 효과가 반영된 제한시간 확인
+        # 타임스탑이 반영된 제한시간 확인
         if self.remaining(now) == 0:
             self.fail_level()
             return
 
-        # 현재 레벨 설정 가져오기
+        # 현재 레벨의 카피바라 등장 유지시간
         config = self.get_level_config()
-
-        # 카피바라 등장 유지시간
         duration = config["duration"]
 
         # 카피바라가 등장해 있는 경우
         if len(self.holes) > 0:
             elapsed_time = now - self.spawn_time
 
-            # 등장 유지시간이 지나면 제거
             if elapsed_time >= duration:
                 self.remove_moles(now)
 
         # 카피바라가 없는 경우
         else:
-            # 다음 등장 시간이 되었는지 확인
             if now >= self.next_spawn_time:
                 self.spawn_mole(now)

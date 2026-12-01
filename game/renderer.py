@@ -8,8 +8,10 @@ from game.config import (
     BRONZE_IMAGE,
     GOLD_IMAGE,
     TIME_IMAGE,
+    BOMB_IMAGE,
     BRONZE_TARGET,
-    GOLD_TARGET
+    GOLD_TARGET,
+    BOMB_SCORE
 )
 
 # 프로젝트 최상위 폴더 경로
@@ -48,6 +50,9 @@ class Renderer:
 
         # 카피바라 이미지 불러오기
         self.load_character()
+
+        # 폭탄 연기 이미지 미리 생성
+        self.smoke_image = self.create_smoke_image()
 
     # 글꼴 불러오기
     def load_font(self, size):
@@ -180,6 +185,19 @@ class Renderer:
         self.save_character_sizes(
             "time",
             time_image
+        )
+
+        # 폭탄 이미지 경로
+        bomb_path = IMAGE_DIR / BOMB_IMAGE
+
+        # 폭탄 이미지 불러오기
+        with Image.open(bomb_path) as source:
+            bomb_image = source.convert("RGBA")
+
+        # 폭탄 이미지 저장
+        self.save_character_sizes(
+            "bomb",
+            bomb_image
         )
 
     # 텍스트 가운데 정렬
@@ -368,6 +386,96 @@ class Renderer:
             "#96701c"
         )
 
+    # 폭탄 연기 이미지 생성
+    def create_smoke_image(self):
+        # 투명한 이미지 생성
+        smoke = Image.new(
+            "RGBA",
+            (150, 130),
+            (0, 0, 0, 0)
+        )
+
+        # 연기를 그릴 객체 생성
+        draw = ImageDraw.Draw(smoke)
+
+        # 연기의 바깥쪽 색상
+        dark_color = (95, 95, 100, 255)
+
+        # 연기의 안쪽 색상
+        light_color = (145, 145, 150, 255)
+
+        # 여러 개의 원을 겹쳐 연기 모양 생성
+        draw.ellipse(
+            (8, 35, 73, 100),
+            fill=dark_color
+        )
+
+        draw.ellipse(
+            (40, 5, 110, 75),
+            fill=dark_color
+        )
+
+        draw.ellipse(
+            (80, 30, 145, 95),
+            fill=dark_color
+        )
+
+        draw.ellipse(
+            (40, 55, 115, 125),
+            fill=dark_color
+        )
+
+        draw.ellipse(
+            (5, 65, 65, 120),
+            fill=dark_color
+        )
+
+        # 연기 내부에 밝은 원 추가
+        draw.ellipse(
+            (35, 30, 85, 80),
+            fill=light_color
+        )
+
+        draw.ellipse(
+            (75, 45, 125, 95),
+            fill=light_color
+        )
+
+        draw.ellipse(
+            (25, 65, 75, 115),
+            fill=light_color
+        )
+
+        # 연기 중앙에 감점 표시
+        self.draw_text(
+            draw,
+            str(BOMB_SCORE),
+            75, 65,
+            self.title_font,
+            "#fff0a5"
+        )
+
+        return smoke
+
+    # 폭탄 연기 효과 출력
+    def draw_smoke(self, image):
+        # 연기 이미지의 크기
+        smoke_width = self.smoke_image.width
+        smoke_height = self.smoke_image.height
+
+        # 게임판 가로 중앙에 배치
+        smoke_x = (SIZE - smoke_width) // 2
+
+        # 게임판 세로 중앙에 배치
+        smoke_y = 67 + (148 - smoke_height) // 2
+
+        # 투명도를 유지하여 연기 이미지 합성
+        image.paste(
+            self.smoke_image,
+            (smoke_x, smoke_y),
+            self.smoke_image
+        )
+
     # 게임 화면 그리기
     def draw_game(self, logic, now):
         # 선택된 배경 이미지 가져오기
@@ -535,6 +643,10 @@ class Renderer:
             self.theme_font,
             "#644936"
         )
+
+        # 폭탄 연기 효과가 활성화된 경우
+        if logic.is_smoke_active(now):
+            self.draw_smoke(image)
 
         return image
 

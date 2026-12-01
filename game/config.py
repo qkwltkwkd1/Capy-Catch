@@ -33,10 +33,14 @@ SPAWN_DELAY = 0.5
 # 산신령 카피바라 시간 정지 효과 (초)
 TIME_STOP_DURATION = 3
 
+# 폭탄 연기 효과 유지시간 (초)
+SMOKE_DURATION = 2
+
 # 카피바라 종류별 점수
 NORMAL_SCORE = 10
 BRONZE_SCORE = 30
 GOLD_SCORE = 100
+BOMB_SCORE = -10
 
 # 보너스 점수 획득에 필요한 연속 성공 횟수
 BRONZE_TARGET = 2
@@ -47,6 +51,7 @@ NORMAL_IMAGE = "capybara_normal.png"
 BRONZE_IMAGE = "capybara_bronze.png"
 GOLD_IMAGE = "capybara_gold.png"
 TIME_IMAGE = "capybara_time.png"
+BOMB_IMAGE = "trap.png"
 
 # 레벨별 난이도 설정
 LEVELS = [
@@ -59,7 +64,8 @@ LEVELS = [
         "normal_rate": 100,
         "bronze_rate": 0,
         "gold_rate": 0,
-        "time_rate": 0
+        "time_rate": 0,
+        "bomb_rate": 0
     },
 
     # LEVEL 2
@@ -71,7 +77,8 @@ LEVELS = [
         "normal_rate": 75,
         "bronze_rate": 25,
         "gold_rate": 0,
-        "time_rate": 0
+        "time_rate": 0,
+        "bomb_rate": 0
     },
 
     # LEVEL 3
@@ -83,7 +90,8 @@ LEVELS = [
         "normal_rate": 70,
         "bronze_rate": 20,
         "gold_rate": 10,
-        "time_rate": 0
+        "time_rate": 0,
+        "bomb_rate": 0
     },
 
     # LEVEL 4
@@ -92,10 +100,11 @@ LEVELS = [
         "max_count": 2,
         "duration": 1.7,
         "target_score": 290,
-        "normal_rate": 60,
+        "normal_rate": 55,
         "bronze_rate": 20,
         "gold_rate": 15,
-        "time_rate": 5
+        "time_rate": 5,
+        "bomb_rate": 5
     },
 
     # LEVEL 5
@@ -104,10 +113,11 @@ LEVELS = [
         "max_count": 2,
         "duration": 1.4,
         "target_score": 390,
-        "normal_rate": 55,
+        "normal_rate": 48,
         "bronze_rate": 25,
         "gold_rate": 15,
-        "time_rate": 5
+        "time_rate": 5,
+        "bomb_rate": 7
     },
 
     # LEVEL 6
@@ -116,10 +126,11 @@ LEVELS = [
         "max_count": 3,
         "duration": 1.6,
         "target_score": 500,
-        "normal_rate": 50,
+        "normal_rate": 40,
         "bronze_rate": 20,
         "gold_rate": 20,
-        "time_rate": 10
+        "time_rate": 10,
+        "bomb_rate": 10
     },
 
     # LEVEL 7
@@ -128,9 +139,10 @@ LEVELS = [
         "max_count": 2,
         "duration": 1.4,
         "target_score": 620,
-        "normal_rate": 45,
+        "normal_rate": 30,
         "bronze_rate": 25,
         "gold_rate": 20,
-        "time_rate": 10
+        "time_rate": 10,
+        "bomb_rate": 15
     }
 ]
