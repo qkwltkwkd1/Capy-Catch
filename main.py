@@ -6,7 +6,8 @@ from hardware.joystick import Joystick
 from game.logic import GameLogic
 from game.renderer import Renderer
 
-# 1. 새롭게 눌린 버튼 확인
+
+# 새롭게 눌린 버튼 확인
 def get_new_pressed(pressed, previous):
     new_pressed = []
 
@@ -16,7 +17,8 @@ def get_new_pressed(pressed, previous):
 
     return new_pressed
 
-# 2. 조이스틱 방향 입력 확인
+
+# 조이스틱 방향 입력 확인
 def get_direction(new_pressed):
     if "UP" in new_pressed:
         return "UP"
@@ -33,13 +35,15 @@ def get_direction(new_pressed):
     # 방향 입력이 없는 경우
     return None
 
-# 3. 게임 상태별 입력 처리
+
+# 게임 상태별 입력 처리
 def handle_input(logic, new_pressed, now):
     # 방향 입력 확인
     direction = get_direction(new_pressed)
 
     # 테마 선택 화면
     if logic.state == "menu":
+
         # 조이스틱 방향 입력
         if direction is not None:
             logic.move_theme(direction)
@@ -52,6 +56,7 @@ def handle_input(logic, new_pressed, now):
 
     # 게임 진행 화면
     elif logic.state == "playing":
+
         # 조이스틱으로 커서 이동
         if direction is not None:
             logic.move_cursor(direction)
@@ -62,20 +67,20 @@ def handle_input(logic, new_pressed, now):
 
     # 재도전 화면
     elif logic.state == "retry":
+
         # A 버튼으로 현재 레벨 재도전
         if "A" in new_pressed:
             logic.retry_level()
 
     # 최종 클리어 화면
     elif logic.state == "finished":
-        # A 버튼으로 테마 선택 화면 복귀
+
+        # B 버튼으로 테마 선택 화면 복귀
         if "B" in new_pressed:
             logic.state = "menu"
 
-    # transition 상태에서는 입력을 처리하지 않음
-    # 2초 후 자동으로 다음 레벨로 이동
 
-# 4. 게임 상태별 화면 출력
+# 게임 상태별 화면 출력
 def draw_screen(lcd, renderer, logic, now):
     # 테마 선택 화면
     if logic.state == "menu":
@@ -104,7 +109,8 @@ def draw_screen(lcd, renderer, logic, now):
     # LCD에 이미지 출력
     lcd.show(image)
 
-# 5. 화면 변경 여부 확인
+
+# 화면 변경 여부 확인
 def get_screen_state(logic, now):
     # 게임 진행 중이면 남은 시간 저장
     if logic.state == "playing":
@@ -122,12 +128,15 @@ def get_screen_state(logic, now):
         "score": logic.score,
         "cursor": logic.cursor,
         "holes": logic.holes.copy(),
-        "remaining_time": remaining_time
+        "remaining_time": remaining_time,
+        "bronze_streak": logic.bronze_streak,
+        "gold_streak": logic.gold_streak
     }
 
     return screen_state
 
-# 6. 메인 함수
+
+# 메인 함수
 def main():
     # 게임 로직 초기화
     logic = GameLogic()
@@ -193,11 +202,9 @@ def main():
                 now = time.monotonic()
 
                 # 게임 상태 갱신
-                # 카피바라 등장, 시간 초과, 레벨 전환
                 logic.update(now)
 
-                # 레벨 시작 시간이 변경될 수 있으므로
-                # 현재 시간을 다시 가져옴
+                # 현재 시간 다시 확인
                 now = time.monotonic()
 
                 # 현재 화면 상태 확인
@@ -208,6 +215,7 @@ def main():
 
                 # 이전 화면과 현재 화면이 다른 경우
                 if previous_screen != current_screen:
+
                     # 변경된 화면 출력
                     draw_screen(
                         lcd,

@@ -30,11 +30,19 @@ TRANSITION_TIME = 2
 # 다음 카피바라 등장까지 대기시간 (초)
 SPAWN_DELAY = 0.5
 
-# 일반 카피바라 점수
+# 카피바라 종류별 점수
 NORMAL_SCORE = 10
+BRONZE_SCORE = 30
+GOLD_SCORE = 100
 
-# 일반 카피바라 이미지 파일명
+# 보너스 점수 획득에 필요한 연속 성공 횟수
+BRONZE_TARGET = 2
+GOLD_TARGET = 3
+
+# 카피바라 이미지 파일명
 NORMAL_IMAGE = "capybara_normal.png"
+BRONZE_IMAGE = "capybara_bronze.png"
+GOLD_IMAGE = "capybara_gold.png"
 
 # 레벨별 난이도 설정
 LEVELS = [
@@ -43,7 +51,10 @@ LEVELS = [
         "grid": 2,
         "max_count": 1,
         "duration": 2.5,
-        "target_score": 50
+        "target_score": 50,
+        "normal_rate": 100,
+        "bronze_rate": 0,
+        "gold_rate": 0
     },
 
     # LEVEL 2
@@ -51,7 +62,10 @@ LEVELS = [
         "grid": 2,
         "max_count": 1,
         "duration": 2.0,
-        "target_score": 120
+        "target_score": 120,
+        "normal_rate": 75,
+        "bronze_rate": 25,
+        "gold_rate": 0
     },
 
     # LEVEL 3
@@ -59,7 +73,10 @@ LEVELS = [
         "grid": 3,
         "max_count": 2,
         "duration": 2.0,
-        "target_score": 200
+        "target_score": 200,
+        "normal_rate": 70,
+        "bronze_rate": 20,
+        "gold_rate": 10
     },
 
     # LEVEL 4
@@ -67,7 +84,10 @@ LEVELS = [
         "grid": 3,
         "max_count": 2,
         "duration": 1.7,
-        "target_score": 290
+        "target_score": 290,
+        "normal_rate": 65,
+        "bronze_rate": 20,
+        "gold_rate": 15
     },
 
     # LEVEL 5
@@ -75,7 +95,10 @@ LEVELS = [
         "grid": 3,
         "max_count": 2,
         "duration": 1.4,
-        "target_score": 390
+        "target_score": 390,
+        "normal_rate": 60,
+        "bronze_rate": 25,
+        "gold_rate": 15
     },
 
     # LEVEL 6
@@ -83,7 +106,10 @@ LEVELS = [
         "grid": 4,
         "max_count": 3,
         "duration": 1.6,
-        "target_score": 500
+        "target_score": 500,
+        "normal_rate": 60,
+        "bronze_rate": 20,
+        "gold_rate": 20
     },
 
     # LEVEL 7
@@ -91,6 +117,9 @@ LEVELS = [
         "grid": 4,
         "max_count": 2,
         "duration": 1.4,
-        "target_score": 620
+        "target_score": 620,
+        "normal_rate": 55,
+        "bronze_rate": 25,
+        "gold_rate": 20
     }
 ]
