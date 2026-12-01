@@ -112,13 +112,19 @@ def draw_screen(lcd, renderer, logic, now):
 
 # 화면 변경 여부 확인
 def get_screen_state(logic, now):
-    # 게임 진행 중이면 남은 시간 저장
+    # 게임 진행 중인 경우
     if logic.state == "playing":
+
+        # 남은 시간 저장
         remaining_time = logic.remaining(now)
 
-    # 다른 화면에서는 제한시간을 사용하지 않음
+        # 타임스탑 활성화 여부 확인
+        time_stopped = logic.is_time_stopped(now)
+
+    # 게임 진행 중이 아닌 경우
     else:
         remaining_time = 0
+        time_stopped = False
 
     # 화면에 영향을 주는 현재 상태 저장
     screen_state = {
@@ -130,7 +136,8 @@ def get_screen_state(logic, now):
         "holes": logic.holes.copy(),
         "remaining_time": remaining_time,
         "bronze_streak": logic.bronze_streak,
-        "gold_streak": logic.gold_streak
+        "gold_streak": logic.gold_streak,
+        "time_stopped": time_stopped
     }
 
     return screen_state

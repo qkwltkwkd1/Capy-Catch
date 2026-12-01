@@ -30,6 +30,9 @@ TRANSITION_TIME = 2
 # 다음 카피바라 등장까지 대기시간 (초)
 SPAWN_DELAY = 0.5
 
+# 산신령 카피바라 시간 정지 효과 (초)
+TIME_STOP_DURATION = 3
+
 # 카피바라 종류별 점수
 NORMAL_SCORE = 10
 BRONZE_SCORE = 30
@@ -43,6 +46,7 @@ GOLD_TARGET = 3
 NORMAL_IMAGE = "capybara_normal.png"
 BRONZE_IMAGE = "capybara_bronze.png"
 GOLD_IMAGE = "capybara_gold.png"
+TIME_IMAGE = "capybara_time.png"
 
 # 레벨별 난이도 설정
 LEVELS = [
@@ -54,7 +58,8 @@ LEVELS = [
         "target_score": 50,
         "normal_rate": 100,
         "bronze_rate": 0,
-        "gold_rate": 0
+        "gold_rate": 0,
+        "time_rate": 0
     },
 
     # LEVEL 2
@@ -65,7 +70,8 @@ LEVELS = [
         "target_score": 120,
         "normal_rate": 75,
         "bronze_rate": 25,
-        "gold_rate": 0
+        "gold_rate": 0,
+        "time_rate": 0
     },
 
     # LEVEL 3
@@ -76,7 +82,8 @@ LEVELS = [
         "target_score": 200,
         "normal_rate": 70,
         "bronze_rate": 20,
-        "gold_rate": 10
+        "gold_rate": 10,
+        "time_rate": 0
     },
 
     # LEVEL 4
@@ -85,9 +92,10 @@ LEVELS = [
         "max_count": 2,
         "duration": 1.7,
         "target_score": 290,
-        "normal_rate": 65,
+        "normal_rate": 60,
         "bronze_rate": 20,
-        "gold_rate": 15
+        "gold_rate": 15,
+        "time_rate": 5
     },
 
     # LEVEL 5
@@ -96,9 +104,10 @@ LEVELS = [
         "max_count": 2,
         "duration": 1.4,
         "target_score": 390,
-        "normal_rate": 60,
+        "normal_rate": 55,
         "bronze_rate": 25,
-        "gold_rate": 15
+        "gold_rate": 15,
+        "time_rate": 5
     },
 
     # LEVEL 6
@@ -107,9 +116,10 @@ LEVELS = [
         "max_count": 3,
         "duration": 1.6,
         "target_score": 500,
-        "normal_rate": 60,
+        "normal_rate": 50,
         "bronze_rate": 20,
-        "gold_rate": 20
+        "gold_rate": 20,
+        "time_rate": 10
     },
 
     # LEVEL 7
@@ -118,8 +128,9 @@ LEVELS = [
         "max_count": 2,
         "duration": 1.4,
         "target_score": 620,
-        "normal_rate": 55,
+        "normal_rate": 45,
         "bronze_rate": 25,
-        "gold_rate": 20
+        "gold_rate": 20,
+        "time_rate": 10
     }
 ]
